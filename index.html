@@ -1106,5 +1106,217 @@ DAYS.push(
 {const s0=showDay;showDay=d=>{s0(d);if(d>=4&&d<7){const l=$('#dday>.card:last-child .ctl');if(l&&!l.querySelector(`[data-nd="${d+1}"]`))l.insertAdjacentHTML('beforeend',`<button class="b" data-nd="${d+1}">Siguiente: Día ${d+1}</button>`)}}}
 })();
 </script>
+<script>
+/* ===== añadido: Laboratorio de diseño (Días 5-7) + Día 9 ===== */
+(()=>{
+const bt=(v,k)=>v.toString(2).padStart(k,'0'),LV=x=>[...new Set(x.toUpperCase().replace(/[^A-Z]/g,''))],
+ tg=(a,id,v,l)=>`<button type="button" class="kk v${v?' on':''}" data-${a}="${id}">${l} = ${v}</button>`,
+ lamp=(l,v)=>`<div><small>${l}</small><span class="lp${v?' on':''}">${v}</span></div>`,
+ rw=a=>'<div class="al">'+a.map(t=>`<div>${t}</div>`).join('')+'</div>',
+ okp=(c,t)=>`<p class="${c?'ok':'no'}">${t}</p>`;
+document.head.insertAdjacentHTML('beforeend','<style>.lab .sch{overflow:auto;border:1px solid var(--latte);border-radius:8px;background:var(--soft);margin:6px 0}.lab .sc{max-height:340px;overflow:auto}.lab h3{margin:16px 0 6px;font:600 15px "Playfair Display",serif;border-bottom:1px solid var(--latte)}.lab .kk.on{background:var(--car);color:#fff}.lab .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:14px;align-items:start}.lab .tabs{margin-bottom:10px}.lab .kw{overflow-x:auto}#dday .out{overflow-x:auto}</style>');
+
+/* ---------- 1 · ecuaciones: tabla, compuertas, simplificación y mapas K ---------- */
+const PRE={"D5 · BCD → Exceso-3":['ABCD',[['w','A+BC+BD'],['x',"B'C+B'D+BC'D'"],['y','C⊙D'],['z',"D'"]]],
+"D5 · Alarma de 4 sensores":['ABCD',[['F','D+AB']]],
+"D5 · Comparador 2 bits (A₁A₀ = AB, B₁B₀ = CD)":['ABCD',[['A=B','(A⊙C)(B⊙D)'],['A>B',"AC'+(A⊙C)BD'"],['A<B',"A'C+(A⊙C)B'D"]]],
+"D6 · Medio sumador":['AB',[['S','A⊕B'],['C','AB']]],
+"D6 · Sumador completo (A, B, Cin)":['ABC',[['S','A⊕B⊕C'],['Cout','AB+C(A⊕B)']]],
+"D7 · Decodificador 2:4":['AB',[['Y0',"A'B'"],['Y1',"A'B"],['Y2',"AB'"],['Y3','AB']]],
+"D7 · Codificador de prioridad 4:2 (A = I₃ … D = I₀)":['ABCD',[['V','A+B+C+D'],['Y1','A+B'],['Y0',"A+B'C"]]],
+"D7 · Paridad y mayoría":['ABC',[['Par','A⊕B⊕C'],['May','AB+AC+BC']]]};
+function sch(nodes,Vs,v,roots){const P=new Map(),cols={},H=Math.max(0,...nodes.map(x=>x.h)),col=b=>b?'#e0a21a':'#8a93a3',key=c=>c.k=='v'?'v'+c.i:c.k=='c'?null:lbl(c);
+ Vs.forEach((x,i)=>P.set('v'+i,[50,26+i*34]));nodes.forEach(x=>{const c=cols[x.h]=(cols[x.h]||0)+1;P.set(x.l,[130+(x.h-1)*130,20+(c-1)*46])});
+ let W='',G='',mr=Math.max(Vs.length*34+20,...Object.values(cols).map(c=>c*46+20));
+ nodes.forEach(x=>{const[X,Y]=P.get(x.l),ch=x.n.k=='n'?[x.n.a]:x.n.args,val=evN(x.n,v);
+  ch.forEach((c,j)=>{const k=key(c);if(!k||!P.has(k))return;const[a,b]=P.get(k),sx=c.k=='v'?a+8:a+66,sy=c.k=='v'?b:b+15,ty=Y+15+(j-(ch.length-1)/2)*7;W+=`<path d="M${sx},${sy}H${(sx+X)/2}V${ty}H${X}" fill="none" stroke="${col(evN(c,v))}" stroke-width="2"/>`});
+  G+=`<rect x="${X}" y="${Y}" width="66" height="30" rx="8" fill="var(--hi)" stroke="${col(val)}" stroke-width="2.5"/><text x="${X+33}" y="${Y+13}" text-anchor="middle" font-size="11" font-family="DM Mono" font-weight="700" style="fill:var(--esp)">${KN[x.kd]}</text><text x="${X+33}" y="${Y+25}" text-anchor="middle" font-size="10" font-family="DM Mono" style="fill:var(--mocha)">= ${val}</text>`});
+ Vs.forEach((n,i)=>{const[a,b]=P.get('v'+i);G+=`<circle cx="${a}" cy="${b}" r="8" fill="${col(v[i])}"/><text x="${a-14}" y="${b+4}" text-anchor="end" font-size="12" font-family="DM Mono" style="fill:var(--esp)">${n}</text>`});
+ roots.forEach(r=>{const k=key(r.root);if(!k||!P.has(k))return;const[X,Y]=P.get(k),val=evN(r.root,v);W+=`<path d="M${X+66},${Y+15}H${X+84}" stroke="${col(val)}" stroke-width="2"/>`;G+=`<circle cx="${X+94}" cy="${Y+15}" r="9" fill="${val?'#ff5a3c':'#4a3226'}" stroke="#e8d5b0"/><text x="${X+108}" y="${Y+19}" font-size="12" font-family="DM Mono" font-weight="700" style="fill:var(--esp)">${esc(r.nm)}</text>`});
+ const w=130+H*130+90;return`<div class="sch"><svg viewBox="0 0 ${w} ${mr}" width="${w}" height="${mr}">${W+G}</svg></div>`}
+function EQ(R,pre){const S={v:'ABCD',o:[['F',"AB+C'D"]],sh:{t:1,c:1,s:1,k:1},kf:'sop',sw:{}};
+ const load=n=>{if(PRE[n]){S.v=PRE[n][0];S.o=PRE[n][1].map(x=>[...x])}};load(pre);
+ const eo=()=>R.querySelector('.eo').innerHTML=S.o.map((o,i)=>`<div class="ctl"><label>Salida<input data-n="${i}" value="${esc(o[0])}" size="6"></label><label class="grow">Ecuación de ${esc(o[0])}<input data-e="${i}" value="${esc(o[1])}" spellcheck="false" autocomplete="off"></label></div>`).join('');
+ R.innerHTML=`<p class="help"><b>Cómo se usa:</b> (1) elige o escribe tus variables; (2) elige cuántas salidas quieres y escribe una ecuación por salida (AND, OR, ', ⊕, ⊙, ↑, ↓, NAND, NOR…); (3) marca qué quieres ver: tabla, compuertas con el circuito, simplificación o mapas de Karnaugh. Mueve los interruptores y mira cómo se encienden las compuertas.</p>
+ <div class="ctl"><label>Ejemplos de los Días 5, 6 y 7<select class="pr"><option value="">Elegir…${Object.keys(PRE).map(k=>`<option>${esc(k)}`).join('')}</select></label><label>Variables (MSB primero)<input class="vv" value="${esc(S.v)}" size="10" maxlength="8"></label><label>N.º de salidas<input class="no" type="number" min="1" max="8" value="${S.o.length}" style="width:70px"></label><button class="b alt" data-go type="button">Abrir 1.ª salida en el Simplificador</button></div>
+ <div class="eo"></div><div class="ctl"><b>Mostrar:</b>${[['t','Tabla de verdad'],['c','Compuertas y circuito'],['s','Simplificada'],['k','Mapas de Karnaugh']].map(([k,l])=>`<button type="button" class="kk" data-c="${k}">${l}</button>`).join('')}<span class="seg fsg" style="margin:0"><button type="button" data-kf="sop">Mapa: unos (SOP)</button><button type="button" data-kf="pos">Mapa: ceros (POS)</button></span></div><div class="res"></div>`;
+ eo();
+ const km=o=>withState({n:o.N,names:o.Vs,outs:o.o},()=>{const f0=form;form=S.kf;try{drawK();return`<div class="kw">${$('#ksvg').outerHTML.replace('id="ksvg"','')}</div>`+$('#klg').innerHTML}finally{form=f0}});
+ function rs(){const out=R.querySelector('.res'),Vs=LV(S.v).slice(0,8),N=Vs.length;
+  R.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',!!S.sh[b.dataset.c]));R.querySelectorAll('[data-kf]').forEach(b=>b.classList.toggle('on',b.dataset.kf==S.kf));
+  if(!N){out.innerHTML='<p class="no">Escribe al menos una variable (por ejemplo ABC).</p>';return}
+  const M=1<<N,O=[],er=[];
+  S.o.forEach(([nm,src],i)=>{try{const f=parse(src,Vs),root=pAst(src,Vs);O.push({nm:nm||'F'+(i+1),root,N,Vs,o:Array.from({length:M},(_,j)=>f([...bt(j,N)].map(Number))&1)})}catch(e){er.push(`<p class="no">Salida ${esc(nm)}: ${esc(e.message)}</p>`)}});
+  const v=Vs.map(x=>S.sw[x]|0),cur=parseInt(v.join(''),2);let h=er.join('')+'<h3>Interruptores de entrada</h3><div class="ctl">'+Vs.map((x,i)=>tg('sw',x,v[i],x)).join('')+'</div><div class="lo">'+O.map(o=>lamp(esc(o.nm),evN(o.root,v))).join('')+'</div>';
+  if(S.sh.t)h+=`<h3>Tabla de verdad</h3><div class="sc"><table class="tt"><tr><th>m<th>${Vs.join('<th>')}${O.map(o=>`<th>${esc(o.nm)}`).join('')}</tr>${Array.from({length:M},(_,i)=>`<tr class="${i==cur?'cur':''}"><td class="mi">${i}`+[...bt(i,N)].map(b=>`<td>${b}`).join('')+O.map(o=>`<td class="${o.o[i]?'v1':''}">${o.o[i]}`).join('')+'</tr>').join('')}</table></div><p class="note">Σm por salida: ${O.map(o=>`${esc(o.nm)} = Σm(${o.o.map((x,i)=>x?i:-1).filter(i=>i>=0).join(', ')||'—'})`).join(' · ')}</p>`;
+  if(S.sh.c){const m=new Map(),cnt={};O.forEach(o=>stepsOf(o.root).forEach(x=>{if(!m.has(x.l))m.set(x.l,x)}));const nodes=[...m.values()].sort((a,b)=>a.h-b.h);nodes.forEach(x=>cnt[KN[x.kd]]=(cnt[KN[x.kd]]||0)+1);
+   h+=`<h3>Compuertas utilizadas y simulación del circuito</h3><p class="note"><b>${nodes.length} compuerta(s):</b> ${Object.entries(cnt).map(([k,c])=>`${c} × ${k}`).join(' · ')||'ninguna (la salida es una variable o constante)'}. Los términos repetidos entre salidas se comparten.</p>`+(nodes.length?sch(nodes,Vs,v,O)+`<div class="sc"><table class="dt"><tr><th>#<th>Compuerta<th>Operación<th>Entradas<th>Salida</tr>${nodes.map((x,i)=>`<tr><td>G${i+1}<td>${KN[x.kd]}<td>${esc(x.l)}<td>${(x.n.k=='n'?[x.n.a]:x.n.args).map(c=>esc(lbl(c))).join(' , ')}<td class="${evN(x.n,v)?'ok':''}"><b>${evN(x.n,v)}</b></tr>`).join('')}</table></div>`:'')}
+  if(S.sh.s&&N>=2)h+='<h3>Ecuaciones simplificadas</h3>'+rw(O.map(o=>{const r=withState({n:N,names:Vs,outs:o.o},()=>[simp('sop').expr,simp('pos').expr]);return`<b>${esc(o.nm)}</b> · SOP: <code>${r[0]}</code> · POS: <code>${r[1]}</code>`}));
+  if(S.sh.k&&N>=2)h+='<h3>Mapas de Karnaugh</h3>'+O.map(o=>`<details open><summary>Mapa de ${esc(o.nm)}</summary>${km(o)}</details>`).join('');
+  out.innerHTML=h}
+ R.oninput=e=>{const t=e.target,d=t.dataset;if(d.n!=null)S.o[+d.n][0]=t.value;else if(d.e!=null)S.o[+d.e][1]=t.value;else if(t.classList.contains('vv'))S.v=t.value;else if(t.classList.contains('no')){const m=Math.max(1,Math.min(8,+t.value||1));while(S.o.length<m)S.o.push(['F'+(S.o.length+1),'0']);S.o.length=m;eo()}else return;rs()};
+ R.onchange=e=>{if(e.target.classList.contains('pr')&&e.target.value){load(e.target.value);R.querySelector('.vv').value=S.v;R.querySelector('.no').value=S.o.length;eo();rs()}};
+ R.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sw){S.sw[b.dataset.sw]^=1}else if(b.dataset.c){S.sh[b.dataset.c]^=1}else if(b.dataset.kf){S.kf=b.dataset.kf}else if(b.dataset.go!=null){from=null;applyExpr(S.o[0][1]);go('t1');scrollTo(0,0);return}else return;rs()};rs()}
+
+/* ---------- 2 · aritmética con compuertas ---------- */
+const fa=(a,b,c)=>{const s1=a^b,c1=a&b;return{s:s1^c,c:c1|(c&s1)}};
+function addB(A,B,c0,w){const r=[],cs=[c0];let c=c0;for(let i=0;i<w;i++){const o=fa(A>>i&1,B>>i&1,c);r.push({a:A>>i&1,b:B>>i&1,ci:c,...o});c=o.c;cs.push(c)}return{r,cs,val:r.reduce((p,x,i)=>p|x.s<<i,0)}}
+function AR(R,pre){const S={op:'+',n:4,l:'5, 3, 2',...(pre||{})};
+ R.innerHTML=`<p class="help">Elige la operación, los bits n y escribe los números. <b>Sumar</b> y <b>restar</b> aceptan los que quieras (se encadenan, con signo en C2); <b>multiplicar</b> usa 2 números (matriz de AND + sumadores); <b>comparar</b> usa los 2 primeros (sin signo).</p><div class="ctl"><label>Operación<select data-k="op">${[['+','Sumar'],['-','Restar'],['*','Multiplicar'],['?','Comparar']].map(([v,t])=>`<option value="${v}"${v==S.op?' selected':''}>${t}`).join('')}</select></label><label>Bits n<input type="number" data-k="n" min="1" max="8" value="${S.n}" style="width:70px"></label><label class="grow">Números (decimales, separados por coma)<input data-k="l" value="${esc(S.l)}" spellcheck="false"></label></div><div class="res"></div>`;
+ const rs=()=>{const o=R.querySelector('.res'),n=Math.max(1,Math.min(8,+S.n||4)),MK=(1<<n)-1,L=S.l.split(/[,;\s]+/).filter(Boolean).map(Number),sg=S.op=='+'||S.op=='-',lo=sg?-(1<<(n-1)):0,hi=sg?(1<<(n-1))-1:MK,two=S.op=='*'||S.op=='?';
+  if(L.length<2||L.some(x=>!Number.isInteger(x)))return o.innerHTML='<p class="no">Escribe al menos 2 números enteros separados por coma.</p>';
+  if(L.some(x=>x<lo||x>hi))return o.innerHTML=`<p class="no">Con n = ${n} bits el rango es ${lo} a ${hi}${sg?' (complemento a 2)':' (sin signo)'}.</p>`;
+  if(S.op=='*'&&L.length>2)return o.innerHTML='<p class="no">Para multiplicar usa exactamente 2 números.</p>';
+  let h='';
+  if(sg){let acc=L[0],ov=0,fas=0,xs=0;const sub=S.op=='-';
+   for(let i=1;i<L.length;i++){const a=acc&MK,b=(sub?~L[i]:L[i])&MK,r=addB(a,b,+sub,n),V=r.cs[n]^r.cs[n-1],val=r.val>>(n-1)?r.val-(1<<n):r.val,ex=sub?acc-L[i]:acc+L[i];ov|=V;fas+=n;xs+=sub?n:0;
+    h+=`<details ${i<3?'open':''}><summary>Paso ${i}: ${acc} ${sub?'−':'+'} ${L[i]} = <b>${val}</b>${V?' (overflow)':''}</summary><div class="sc"><table class="tt"><tr><th>bit<th>A<th>B${sub?'⊕1':''}<th>Cin<th>S<th>Cout</tr>${[...r.r].map((x,j)=>[j,x]).reverse().map(([j,x])=>`<tr><td>${j}<td>${x.a}<td>${x.b}<td>${x.ci}<td class="v1">${x.s}<td>${x.c}</tr>`).join('')}</table></div>${rw([`A = ${bt(a,n)} · ${sub?'B′ = ':'B = '}${bt(b,n)}${sub?' (se invierte B y C₀ = 1)':''}`,`Resultado = ${bt(r.val,n)}₂ = ${val} (esperado ${ex}) · C<sub>n</sub> = ${r.cs[n]}, C<sub>n−1</sub> = ${r.cs[n-1]} → V = ${V}`])}${V?'<p class="no">Overflow: no cabe en '+n+' bits.</p>':okp(val==ex,'✓ Correcto')}</details>`;acc=val}
+   h+=`<div class="lo">${lamp('Resultado',acc)}${lamp('V',ov)}</div><p class="note"><b>Compuertas:</b> ${fas} sumadores completos (${fas*2} XOR + ${fas*2} AND + ${fas} OR)${xs?` + ${xs} XOR para invertir B`:''}.</p>`}
+  else if(S.op=='*'){const a=L[0],b=L[1],w=2*n;let acc=0,t='';for(let j=0;j<n;j++){const sh=(b>>j&1?a:0)<<j;t+=`<tr><td>b<sub>${j}</sub> = ${b>>j&1}<td><code>${bt(sh,w)}</code></tr>`;if(j)acc=addB(acc,sh,0,w).val;else acc=sh}
+   h+=`<div class="sc"><table class="tt"><tr><th>Producto parcial<th>A·b<sub>j</sub> desplazado</tr>${t}<tr><td><b>Suma</b><td class="v1"><code>${bt(acc,w)}</code></tr></table></div><div class="lo">${lamp('Producto',acc)}</div>`+rw([`${a} × ${b} = ${a*b} · circuito: ${acc}`,`<b>Compuertas:</b> ${n*n} AND (una por cada A<sub>i</sub>·B<sub>j</sub>) + ${n*(n-1)} sumadores completos (${n*(n-1)*5} compuertas).`])+okp(acc==a*b,'✓ Coincide con el producto')}
+  else{const a=L[0],b=L[1];let eq=1,gt=0,lt=0,t='';const x=[];for(let i=n-1;i>=0;i--){const ai=a>>i&1,bi=b>>i&1,xi=(ai^bi)^1,g=ai&(bi^1)&eq,l=(ai^1)&bi&eq;gt|=g;lt|=l;eq&=xi;t+=`<tr><td>${i}<td>${ai}<td>${bi}<td>${xi}<td>${g}<td>${l}</tr>`}
+   h+=`<div class="sc"><table class="tt"><tr><th>bit<th>A<th>B<th>x=(A⊕B)′<th>A>B aquí<th>A<B aquí</tr>${t}</table></div><div class="lo">${lamp('A = B',eq)}${lamp('A > B',gt)}${lamp('A < B',lt)}</div>`+rw([`A = ${bt(a,n)} (${a}) · B = ${bt(b,n)} (${b})`,`<b>Compuertas:</b> ${n} XNOR + ${n} NOT + ${2*n+1} AND + 2 OR.`,'Se compara de MSB a LSB; el primer bit distinto decide.'])+okp(eq==(a==b)&&gt==(a>b)&&lt==(a<b),'✓ Coincide con la comparación decimal')}
+  o.innerHTML=h};
+ R.oninput=R.onchange=e=>{const k=e.target.dataset.k;if(k){S[k]=e.target.value;rs()}};rs()}
+
+/* ---------- 3 · MUX / DEMUX configurable ---------- */
+function MX(R,pre){const S={m:'m',k:2,sel:'AB',ex:'C',en:'n',po:'h',d:['C',"C'",'0','1'],f:'1,2,6,7',sw:{},...(pre||{})};
+ const fix=()=>{S.k=Math.max(1,Math.min(4,+S.k||2));const ex0=LV(S.ex);let s=LV(S.sel).filter(c=>!ex0.includes(c));for(const c of ALF){if(s.length>=S.k)break;if(!s.includes(c)&&!ex0.includes(c))s.push(c)}S.sel=s.slice(0,S.k).join('');S.ex=ex0.filter(c=>!S.sel.includes(c)).slice(0,3).join('');while(S.d.length<1<<S.k)S.d.push('0');S.d.length=1<<S.k};
+ const opt=(a,v)=>a.map(([x,t])=>`<option value="${x}"${x==v?' selected':''}>${t}`).join('');
+ function draw(){fix();R.innerHTML=`<p class="help">Elige MUX o DEMUX, cuántas líneas de selección k (2<sup>k</sup> canales) y <b>los nombres que quieras</b> para cada variable. En el MUX cada entrada de datos puede ser 0, 1 o una expresión de tus variables extra (C, C′, C⊕D…). Cambia la polaridad del Enable y de la salida para ver cómo cambia la norma.</p><div class="ctl"><label>Modo<select data-k="m">${opt([['m','MUX (muchas → 1)'],['d','DEMUX (1 → muchas)']],S.m)}</select></label><label>Líneas k<input type="number" data-k="k" min="1" max="4" value="${S.k}" style="width:64px"></label><label>Selectores (MSB primero)<input data-k="sel" value="${S.sel}" size="6"></label>${S.m=='m'?`<label>Variables extra (datos)<input data-k="ex" value="${S.ex}" size="6"></label>`:''}<label>Enable<select data-k="en">${opt([['n','Sin enable'],['h','Activo en alto'],['l','Activo en bajo']],S.en)}</select></label><label>Salida<select data-k="po">${opt([['h','Activa en alto'],['l','Activa en bajo (invertida)']],S.po)}</select></label></div>`+
+  (S.m=='m'?`<div class="ctl">${S.d.map((x,i)=>`<label>I<sub>${i}</sub> (${bt(i,S.k)})<input data-d="${i}" value="${esc(x)}" size="6" spellcheck="false"></label>`).join('')}</div><div class="ctl"><label>Síntesis: F = Σm(…) sobre ${[...S.sel,...S.ex].join('')}<input data-k="f" value="${S.f}" size="14"></label><button class="b alt" type="button" data-syn>Calcular entradas</button></div>`:'')+'<div class="res"></div>';rs()}
+ function rs(){const o=R.querySelector('.res'),sl=[...S.sel],ex=S.m=='m'?[...S.ex]:['D'],mux=S.m=='m',inv=S.po=='l'?1:0,fn=mux?S.d.map(x=>{try{return parse(x,ex)}catch(e){return null}}):[],act=S.en=='l'?0:1;
+  const run=V=>{const idx=sl.reduce((p,c)=>p*2+V[c],0),on=S.en=='n'?1:V.EN^(act^1);if(mux)return{idx,y:[((on&&fn[idx]?fn[idx](ex.map(c=>V[c])):0)&1)^inv]};return{idx,y:S.d.map((_,i)=>((on&&V.D&&idx==i)|0)^inv)}};
+  const V={};[...sl,...ex].forEach(c=>V[c]=S.sw[c]|0);V.EN=S.sw.EN??act;const r=run(V),names=[...sl,...ex],M=1<<names.length;
+  let h='<h3>Simulación</h3><div class="ctl">'+names.map(c=>tg('sw',c,V[c],c)).join('')+(S.en!='n'?tg('sw','EN',V.EN,'EN'):'')+'</div><div class="lo">'+(mux?lamp('Y',r.y[0]):r.y.map((v,i)=>lamp('Y'+i,v)).join(''))+'</div>'+rw([`${sl.join('')} = ${bt(r.idx,S.k)} → canal ${mux?'I':'Y'}<sub>${r.idx}</sub>`,mux?`I<sub>${r.idx}</sub> = ${esc(S.d[r.idx])}${fn[r.idx]?'':' (expresión inválida)'}`:`Y<sub>${r.idx}</sub> recibe D = ${V.D}`,S.en!='n'?`Enable ${S.en=='h'?'activo en alto':'activo en bajo'}: ${(S.en=='n'||V.EN==act)?'habilitado':'<b>deshabilitado</b> (salidas en reposo)'}`:'']).replace('<div></div>','');
+  const rows=[];for(let i=0;i<M;i++){const W={};names.forEach((c,j)=>W[c]=i>>(names.length-1-j)&1);W.EN=act;rows.push([i,W,run(W)])}
+  h+=`<h3>Tabla de verdad (con enable activo)</h3><div class="sc"><table class="tt"><tr><th>m<th>${names.join('<th>')}<th>Canal<th>${mux?'Y':S.d.map((_,i)=>'Y'+i).join('<th>')}</tr>${rows.map(([i,W,x])=>`<tr class="${names.every(c=>W[c]==V[c])?'cur':''}"><td>${i}${names.map(c=>`<td>${W[c]}`).join('')}<td>${mux?'I':'Y'}${x.idx}${x.y.map(v=>`<td class="${v?'v1':''}">${v}`).join('')}</tr>`).join('')}</table></div>`;
+  if(mux)h+=`<p class="note">Y = Σm(${rows.filter(x=>x[2].y[0]^inv).map(x=>x[0]).join(', ')||'—'}) sobre ${names.join('')}.</p>`;
+  h+=`<p class="note"><b>Compuertas del ${mux?'MUX':'DEMUX'} ${1<<S.k}:${mux?1:'… '}:</b> ${S.k} NOT + ${1<<S.k} AND de ${S.k+1+(S.en!='n'?1:0)} entradas${mux?` + 1 OR de ${1<<S.k} entradas`:''}${inv?' + NOT de salida':''}.</p>`;o.innerHTML=h}
+ R.onchange=e=>{const k=e.target.dataset.k;if(k){S[k]=e.target.value;if(k=='k'||k=='m'||k=='sel'||k=='ex')S.sw={};if(k=='f'){rs();return}draw()}};
+ R.oninput=e=>{if(e.target.dataset.d!=null){S.d[+e.target.dataset.d]=e.target.value;rs()}};
+ R.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sw){S.sw[b.dataset.sw]=(S.sw[b.dataset.sw]??(b.dataset.sw=='EN'?(S.en=='l'?0:1):0))^1;rs()}else if(b.dataset.syn!=null){const on=new Set(S.f.split(/[,\s]+/).filter(Boolean).map(Number)),x=LV(S.ex)[0];S.d=S.d.map((_,i)=>{if(!x)return on.has(i)?'1':'0';const a=on.has(2*i),c=on.has(2*i+1);return a==c?(a?'1':'0'):c?x:x+"'"});draw()}};draw()}
+
+/* ---------- 4 · latches (Día 9) ---------- */
+const MDN={nor:'Latch SR con NOR (activo en alto)',nand:"Latch SR′ con NAND (activo en bajo)",gsr:'Latch SR con habilitación (EN)',dl:'Latch D transparente (74LS75)',deb:'Antirrebote con latch SR′ (interruptor SPDT)'};
+function LT(R,mode){let M=mode||'nor',I,H,note;
+ const rnd=()=>Math.random()<.5|0,nd=(s,r,q,p)=>!s&&!r?[1,1,'PROHIBIDO']:!s?[1,0]:!r?[0,1]:q==p?(x=>[x,x^1,'CARRERA'])(rnd()):[q,p],nr=(s,r,q,p)=>s&&r?[0,0,'PROHIBIDO']:s?[1,0]:r?[0,1]:q==p?(x=>[x,x^1,'CARRERA'])(rnd()):[q,p];
+ const init=()=>{I=M=='nor'?{s:0,r:0}:M=='nand'?{s:1,r:1}:M=='deb'?{s:1,r:0}:M=='gsr'?{e:1,s:0,r:0}:{e:1,d:0};H=[{...I,Q:0,Qb:1,f:''}]},
+ calc=(q,p)=>M=='nor'?nr(I.s,I.r,q,p):M=='gsr'?nd(!(I.s&I.e)|0,!(I.r&I.e)|0,q,p):M=='dl'?nd(!(I.d&I.e)|0,!(!I.d&I.e)|0,q,p):nd(I.s,I.r,q,p),
+ push=()=>{const l=H[H.length-1],o=calc(l.Q,l.Qb);H.push({...I,Q:o[0],Qb:o[1],f:o[2]||''})};init();
+ const KS={nor:[['s','S'],['r','R']],nand:[['s',"S′"],['r',"R′"]],deb:[['s',"S′"],['r',"R′"]],gsr:[['e','EN'],['s','S'],['r','R']],dl:[['e','EN'],['d','D']]},
+ SG={nor:[['S','s'],['R','r']],nand:[["S′",'s'],["R′",'r']],deb:[["S′ (contacto A)",'s'],["R′ (contacto B)",'r']],gsr:[['EN','e'],['S','s'],['R','r']],dl:[['EN','e'],['D','d']]},
+ RUL={nor:["Q = (R + Q′)′ y Q′ = (S + Q)′ · Hold: S=R=0 · Set: S=1 · Reset: R=1 · S=R=1 es PROHIBIDO (Q = Q′ = 0)."],nand:["Q = (S′·Q′)′ y Q′ = (R′·Q)′ · Hold: S′=R′=1 · Set: S′=0 · Reset: R′=0 · S′=R′=0 es PROHIBIDO (Q = Q′ = 1)."],gsr:["S′ = (S·EN)′ y R′ = (R·EN)′ alimentan el núcleo NAND. Con EN = 0 la memoria queda aislada (opaco); con EN = 1 es transparente. S=R=1 con EN=1 es prohibido."],dl:["S = D y R = D′ (S·R = 0 siempre). Con EN = 1: Q = D (transparente); con EN = 0 el dato se congela. No tiene estado prohibido."],deb:["El polo del interruptor nunca toca A y B a la vez. Cuando rebota en el aire S′ = R′ = 1 (Hold) y Q conserva el valor: sale un único flanco limpio."]};
+ function draw(){const L=H[H.length-1],w=34,sig=[...SG[M],['Q','Q'],["Q′",'Qb']],hh=sig.length*30+18,W=60+H.length*w,k={Q:'Q',"Q′":'Qb'};let s='';
+  sig.forEach(([nm,key],i)=>{const key2=k[nm]||key,y0=10+i*30+22,y1=10+i*30+4;let d='';H.forEach((e,j)=>{const y=e[key2]?y1:y0,x=50+j*w;d+=(j?`V${y}`:`M${x},${y}`)+`H${x+w}`});s+=`<text x="44" y="${y0}" text-anchor="end" font-size="10" font-family="DM Mono" style="fill:var(--esp)">${nm}</text><path d="${d}" fill="none" stroke="${key2[0]=='Q'?'#c2410c':'#1d4ed8'}" stroke-width="2"/>`});
+  H.forEach((e,j)=>s+=`<text x="${50+j*w+w/2}" y="${hh-2}" text-anchor="middle" font-size="9" style="fill:var(--mocha)">t${j}</text>`);
+  const tc=(k,f)=>H.slice(1).filter((e,j)=>e[k]!=H[j][k]).length;
+  R.innerHTML=`<p class="help"><b>Cómo se usa:</b> elige el circuito y cambia los interruptores; cada cambio es un instante nuevo (t₀, t₁…) en el cronograma. Prueba salir del estado prohibido hacia Hold: el resultado es una <b>carrera</b> impredecible.</p><div class="ctl"><label>Circuito<select class="md">${Object.entries(MDN).map(([a,b])=>`<option value="${a}"${a==M?' selected':''}>${b}`).join('')}</select></label>${KS[M].map(([a,b])=>`<button type="button" class="kk v${I[a]?' on':''}" data-i="${a}">${b} = ${I[a]}</button>`).join('')}${M=='deb'?'<button type="button" class="b" data-m="p">Pulsar → A (con rebote)</button><button type="button" class="b" data-m="r">Soltar → B (con rebote)</button>':''}<button type="button" class="b alt" data-z>Reiniciar</button></div><div class="lo">${lamp('Q',L.Q)}${lamp('Q′',L.Qb)}</div>${L.f?`<p class="${L.f=='CARRERA'?'no':'no'}"><b>${L.f}:</b> ${L.f=='PROHIBIDO'?'Q y Q′ valen lo mismo; se viola el complemento.':'se salió del estado prohibido hacia Hold: el valor final depende de qué compuerta es más rápida (aquí salió al azar).'}</p>`:okp(1,L.Q?'Q = 1 (bit almacenado en 1)':'Q = 0 (bit almacenado en 0)')}<div class="sch"><svg viewBox="0 0 ${W} ${hh}" width="${W}" height="${hh}">${s}</svg></div>${M=='deb'?`<p class="note">S′ cambió ${tc('s')} vez/veces y R′ ${tc('r')}; <b>Q cambió ${tc('Q')} vez/veces</b>: el latch limpia el rebote.</p>`:''}${rw(RUL[M])}<details><summary>Historial</summary><div class="sc"><table class="tt"><tr><th>t${KS[M].map(([a,b])=>`<th>${b}`).join('')}<th>Q<th>Q′<th>Nota</tr>${H.map((e,j)=>`<tr><td>${j}${KS[M].map(([a])=>`<td>${e[a]}`).join('')}<td class="${e.Q?'v1':''}">${e.Q}<td>${e.Qb}<td>${e.f}</tr>`).join('')}</table></div></details>`}
+ R.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.i){I[b.dataset.i]^=1;push()}else if(b.dataset.m){(b.dataset.m=='p'?[[1,1],[0,1],[1,1],[0,1],[1,1],[0,1]]:[[1,1],[1,0],[1,1],[1,0],[1,1],[1,0]]).forEach(([s,r])=>{I.s=s;I.r=r;push()})}else if(b.dataset.z!=null)init();else return;draw()};
+ R.onchange=e=>{if(e.target.classList.contains('md')){M=e.target.value;init();draw()}};init();draw()}
+
+/* ---------- pestaña Simuladores reorganizada ---------- */
+const t6=$('#t6'),oldBar=$('#simbar'),oldBox=$('#simbox');
+t6.innerHTML=`<div class="card lab"><h2>Laboratorio de diseño <small>Días 5, 6, 7 y 9 · elige una herramienta, cambia lo que quieras y mira el resultado al instante</small></h2><div class="seg tabs" id="lbt"></div><div id="lbm"></div><div id="lbo" hidden></div><div id="lbh" hidden></div></div>`;
+$('#lbh').append(oldBar);$('#lbo').append(oldBox);
+const TL=[['eq','Ecuaciones, compuertas y mapas K'],['ar','Suma · resta · × · comparar'],['mx','MUX / DEMUX'],['lt','Latches y antirrebote'],['sg','7 segmentos (mis ecuaciones)']],FN={eq:EQ,ar:AR,mx:MX,lt:LT};
+$('#lbt').innerHTML=TL.map(([k,t])=>`<button type="button" data-l="${k}">${t}</button>`).join('');
+function lab(k,a){$$('#lbt button').forEach(b=>b.classList.toggle('on',b.dataset.l==k));const sg=k=='sg';$('#lbo').hidden=!sg;$('#lbm').hidden=sg;if(sg){const b=oldBar.querySelector('[data-s="seg7eq"]');if(b)b.click()}else FN[k]($('#lbm'),a);}
+$('#lbt').onclick=e=>{const b=e.target.closest('[data-l]');if(b)lab(b.dataset.l)};
+const MAP={bcdx3:['eq','D5 · BCD → Exceso-3'],alarma:['eq','D5 · Alarma de 4 sensores'],comp2:['eq','D5 · Comparador 2 bits (A₁A₀ = AB, B₁B₀ = CD)'],fanin:['eq'],fa:['eq','D6 · Sumador completo (A, B, Cin)'],addsub:['ar',{op:'-',n:4,l:'5, 2'}],mux:['mx'],muxsyn:['mx'],dec:['eq','D7 · Decodificador 2:4'],seg7:['sg'],seg7eq:['sg'],prio:['eq','D7 · Codificador de prioridad 4:2 (A = I₃ … D = I₀)'],cmp85:['ar',{op:'?',n:8,l:'92, 90'}],sr:['lt','nor'],nand:['lt','nand'],gsr:['lt','gsr'],dl:['lt','dl'],deb:['lt','deb']};
+{const g=go;go=t=>{g(t);if(t=='t6'&&!$('#lbm').innerHTML&&$('#lbo').hidden)lab('eq')}}
+{const r0=runAct;runAct=i=>{const a=ACTS[i];if(a&&a[0]=='sim'){from=curDay;const m=MAP[a[1]]||['eq'];go('t6');lab(m[0],m[1]);scrollTo(0,0)}else r0(i)}}
+
+/* ---------- Día 9 ---------- */
+const sm=(id,t)=>[t||'Probar en el simulador',['sim',id]];
+DAYS[8]={d:9,date:'Lunes 14 de diciembre',title:'Feedback digital y latches SR',obj:'Entender cómo la realimentación positiva crea 1 bit de memoria y analizar latches SR (NOR/NAND), SR habilitado y latch D.',
+topics:[
+{t:'De la lógica combinacional a la secuencial',p:'La Unidad 1 no tiene memoria: Y(t) = f(X(t)). La Unidad 2 añade tiempo: Y(t) = f(X(t), Q(t)), con lazos de realimentación. Todo circuito secuencial es lógica combinacional (U1) + elementos de memoria. Pregunta: si presionas un pulsador y lo sueltas, ¿por qué un circuito combinacional no puede mantener la pantalla encendida?',
+ tbl:[['','Unidad 1 · Combinacional','Unidad 2 · Secuencial'],['Ecuación','Y(t) = f(X(t))','Y(t) = f(X(t), Q(t))'],['Flujo','Unidireccional, sin lazos','Con realimentación'],['Al soltar la entrada','Olvida al instante','Recuerda el estado Q'],['Ejemplos','Sumadores, MUX, 74LS138','Toggle, PIN de cajero, registros']]},
+{t:'Biestabilidad: dos inversores en lazo',p:'Dos inversores cruzados tienen dos estados estables (Q = 0 y Q = 1) y se sostienen solos: realimentación positiva. Un solo inversor realimentado oscilaría (realimentación negativa). Falta una forma de escribir: se cambian los inversores por NOR o NAND y la entrada libre de cada una pasa a ser Set (S) o Reset (R). Puente: NOR con una entrada en 0 es un inversor, y NAND con una entrada en 1 también.'},
+{t:'Latch SR con NOR (activo en alto)',p:'Q = (R + Q′)′ y Q′ = (S + Q)′. Ecuación característica con S·R = 0: Q(t+1) = S + R′·Q(t). Con S = R = 1 ambas salidas valen 0 (Q = Q′), lo que viola el complemento. Truco de examen: la entrada que llega a la NOR de Q es Reset; la que llega a la de Q′ es Set.',
+ tbl:[['S','R','Q(t+1)','Q′(t+1)','Acción'],['0','0','Q(t)','Q′(t)','Hold (memoria)'],['0','1','0','1','Reset'],['1','0','1','0','Set'],['1','1','0','0','PROHIBIDO']],acts:[sm('sr','Simular latch NOR')]},
+{t:"Latch SR′ con NAND (activo en bajo)",p:'Cualquier 0 en una NAND fuerza su salida a 1, así que la polaridad se invierte: reposo en S′ = R′ = 1. Es el estándar TTL (74LS279) con pulsadores y resistencias pull-up. Como en el Día 7 con el 74LS138 y el 74LS47, aquí también se trabaja con señales activas en bajo.',
+ tbl:[['Dimensión','SR (NOR)',"SR′ (NAND)"],['Nivel activo','Alto (1)','Bajo (0)'],['Hold','S=0, R=0',"S′=1, R′=1"],['Set','S=1, R=0',"S′=0, R′=1"],['Reset','S=0, R=1',"S′=1, R′=0"],['Prohibido','S=1, R=1 (Q=Q′=0)',"S′=0, R′=0 (Q=Q′=1)"],['Uso','Base teórica','74LS279 / antirrebote']],acts:[sm('nand','Simular latch NAND')]},
+{t:'Análisis dinámico y condición de carrera',p:'El problema del estado prohibido no es que Q = Q′ = 0 dure un instante, sino salir de él hacia (0,0): ambas NOR intentan subir a 1 a la vez. Si una es picosegundos más rápida gana Q = 1 (o Q′ = 1); con retardos idénticos ideales oscilaría 00 → 11 → 00. El valor final es no determinista. Pruébalo: lleva S y R a 1 y luego a 0.',acts:[sm('sr','Provocar la carrera')]},
+{t:'Latch SR con habilitación (Gated SR)',p:'Dos NAND de paso, S′ = (S·EN)′ y R′ = (R·EN)′, alimentan el núcleo NAND. Con EN = 0 las dos valen 1 y el núcleo queda en Hold sin importar S y R (opaco). Con EN = 1 cualquier cambio atraviesa a Q (transparente, sensible por nivel). S = R = 1 con EN = 1 es prohibido y la carrera ocurre al caer EN a 0. El Día 10 resolverá la transparencia con flip-flops por flanco.',
+ tbl:[['EN','S','R','Q(t+1)','Comportamiento'],['0','X','X','Q(t)','Opaco / Hold'],['1','0','0','Q(t)','Transparente: Hold'],['1','0','1','0','Reset'],['1','1','0','1','Set'],['1','1','1','1 / 1?','PROHIBIDO']],acts:[sm('gsr','Simular SR con EN')]},
+{t:'Latch D: sin estado prohibido',p:'Con S = D y R = D′ es imposible que S = R = 1, así que S·R = D·D′ = 0 siempre. Con EN = 1, Q(t+1) = D; con EN = 0 el dato se congela. El 74LS75 contiene 4 latches D y es la celda base para capturar buses.',
+ tbl:[['EN','D','Q(t+1)','Acción'],['0','X','Q(t)','Retención'],['1','0','0','Carga 0'],['1','1','1','Carga 1']],acts:[sm('dl','Simular latch D')]},
+{t:'Metaestabilidad: setup y hold',p:'Si D cambia justo cuando EN pasa de 1 a 0, el lazo no alcanza un nivel lógico pleno: Q queda en un voltaje intermedio (≈1.5 a 2.5 V en TTL) y cae al azar. t_su es el tiempo mínimo que D debe estar estable antes de que cierre EN; t_h, el que debe seguir estable después. Toda señal externa asíncrona puede violarlos; se mitiga con sincronizadores de dos etapas. Conecta con el t_pd del Día 5.'},
+{t:'Ejemplo guiado: antirrebote con SR′',p:'Un botón mecánico rebota 5 a 20 ms y genera decenas de pulsos falsos. Con un interruptor SPDT (polo a GND, contactos A y B con pull-up de 10 kΩ a S′ y R′): el primer contacto en A pone S′ = 0 y fuerza Q = 1; los rebotes dejan S′ = R′ = 1 (Hold) y Q sigue en 1. Q pasa una sola vez de 0 a 1, y como el polo nunca toca A y B a la vez, S′ = R′ = 0 jamás ocurre. Todo reloj manual del laboratorio necesita este circuito.',acts:[sm('deb','Simular el rebote')]},
+{t:'Trampas frecuentes y conexión con IA',p:'Errores que cuestan puntos y usos reales:',pts:['Confundir NOR con NAND: el Hold es 00 en NOR y 11 en NAND.','Creer que (1,1) en NOR falla solo por Q = Q′ = 0: el peligro real es la transición 11 → 00.','Asumir que un latch es un flip-flop: el latch es sensible por nivel; el flip-flop (Día 10) actúa en el flanco.','Ignorar t_su y t_h al cerrar Enable.','IA y sistemas: celdas SRAM 6T (inversores CMOS cruzados) en cachés L1/L2, captura de interrupciones (IRQ), latches transparentes con time borrowing en ASIC y banderas de spikes en chips neuromórficos.']}],
+ex:[{t:'Tarea #9 · Portal UEDI (Unidad 2)',it:[
+['1','Latch SR (NOR) con Q = 0 inicial: traza Q y Q′ ante la secuencia SR = 10 → 00 → 01 → 00 → 11 → 00 e indica dónde hay carrera (25%).',['sim','sr'],"10: Q=1, Q′=0 · 00: Hold (1,0) · 01: Q=0, Q′=1 · 00: Hold (0,1) · 11: Q=Q′=0 (prohibido) · 00: <b>carrera</b>, Q indeterminado."],
+['2','Cronograma de Q para un Gated SR Latch con S y R cambiando con EN = 1 (transparente) y EN = 0 (opaco) (25%).',['sim','gsr'],'Con EN = 0 Q no cambia aunque S o R varíen; con EN = 1 sigue a S/R (Set, Reset o Hold). Dibuja EN, S, R y Q alineados.'],
+['3','Tabla de verdad y diagrama NAND del Latch D habilitado; demuestra que S·R = 0 (25%).',['sim','dl'],"S′ = (D·EN)′, R′ = (D′·EN)′ y núcleo de 2 NAND (5 compuertas con el NOT de D). S·R = D·D′ = 0."],
+['4','Debouncer con latch SR′ (74LS279) y pull-ups para un pulsador de reloj manual; explica los primeros 10 ms (25%).',['sim','deb'],"SPDT con polo a GND; A → S′ y B → R′ con 10 kΩ a VCC. Primer contacto S′ = 0 → Q = 1; los rebotes dan S′ = R′ = 1 (Hold) y Q no cambia."]]}],
+vid:[],w:['w9a','w9b']};
+const emb=(e,t,s,m)=>{e.innerHTML=`<h2>${t}<small>${s}</small></h2><div class="lab"></div>`;LT(e.lastChild,m)};
+W.w9a=e=>emb(e,'Simulador de latches','NOR, NAND, SR habilitado y latch D con cronograma','nor');W.w9b=e=>emb(e,'Antirrebote de un pulsador','pulsa el interruptor y mira cómo el latch limpia el rebote','deb');
+$('#dnav').insertAdjacentHTML('beforeend','<button data-d="9">Día 9 · Feedback y Latches SR</button>');$('#dnav button[data-d="9"]').onclick=()=>showDay(9);
+SB.d9=['heart','Día 9 · Feedback y latches SR'];
+{const s0=showDay;showDay=d=>{s0(d);const c=$('#dday>.card:last-child .ctl');if(!c)return;if(d==7)c.insertAdjacentHTML('beforeend','<button class="b" data-nd="9">Siguiente: Día 9</button>');if(d==9){const p=c.querySelector('[data-nd="8"]');if(p){p.dataset.nd=7;p.textContent='Día 7'}}}}
+})();
+</script>
+<script>
+/* ===== añadido: barra superior que se oculta + panel lateral con buscador ===== */
+(()=>{
+const DS=[1,2,3,4,5,6,7,9],nz=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),pl=t=>String(t||'').replace(/<[^>]+>/g,'');
+document.head.insertAdjacentHTML('beforeend',`<style>
+body{padding-top:52px}#dday>.card,.pane>.card{scroll-margin-top:64px}
+#tb2{position:fixed;top:0;left:0;right:0;height:46px;z-index:50;display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--hd);backdrop-filter:blur(8px);border-bottom:1px solid var(--latte);transition:transform .25s}
+#tb2.hid{transform:translateY(-100%)}#tb2 b{font:800 18px 'Playfair Display',serif}#tb2 span{font-size:12px;color:var(--mocha);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#tb2m{display:none;font:12px Verdana,sans-serif;font-weight:700;background:var(--car);color:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer}
+#sd{position:fixed;top:0;left:0;bottom:0;width:272px;z-index:55;background:var(--cream);color:var(--esp);border-right:2px solid var(--latte);overflow-y:auto;padding:10px;font:12px Verdana,sans-serif;transition:transform .25s}
+#sd .sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}#sd .sh b{font:800 20px 'Playfair Display',serif}
+#sdx{display:none;background:none;border:0;font-size:22px;color:var(--esp);cursor:pointer}
+#sds{width:100%;margin-bottom:8px}#sd h4{margin:12px 0 4px;font:600 13px 'Playfair Display',serif;background:var(--bar);border-radius:8px;padding:4px 10px}
+#sd details{border-radius:8px}#sd summary{cursor:pointer;padding:5px 8px;border-radius:8px;font-weight:700}#sd details.cur>summary{background:var(--hi)}
+.sdi{display:block;width:100%;text-align:left;background:none;border:0;padding:4px 8px 4px 20px;font:12px Verdana,sans-serif;color:var(--link);cursor:pointer;border-radius:6px}.sdi:hover{background:var(--hi)}.sdi small{display:block;color:var(--mocha)}
+#sdb{display:none;position:fixed;inset:0;z-index:54;background:rgba(18,22,30,.35)}#sdb.on{display:block}
+#sdh{display:none;position:fixed;left:0;top:42%;z-index:56;width:26px;height:56px;align-items:center;justify-content:center;border-radius:0 14px 14px 0;border:1px solid var(--latte);border-left:0;background:var(--hd);color:var(--link);font-size:22px;cursor:pointer}
+@media(min-width:1100px){body{padding-left:272px}#tb2{left:272px}}
+@media(max-width:1099px){#sd{transform:translateX(-103%);width:min(340px,70vw);box-shadow:4px 0 18px rgba(0,0,0,.25)}#sd.on{transform:none}#sdx{display:block}#tb2m{display:inline-block}#sdh{display:flex}#sd.on~#sdh{display:none}}
+@media(max-width:699px){#tb2{display:none}body{padding-top:0}#sd{width:min(300px,84vw)}}</style>`);
+document.body.insertAdjacentHTML('afterbegin','<div id="tb2"><button id="tb2m" type="button">☰ Temas</button><b>BoolSpace</b><span id="tb2s"></span></div><aside id="sd" aria-label="Temas"><div class="sh"><b>BoolSpace</b><button id="sdx" type="button" aria-label="Cerrar">×</button></div><input id="sds" type="search" placeholder="Buscar temas o herramientas…" autocomplete="off"><div id="sdr" hidden></div><div id="sdt"></div></aside><div id="sdb"></div><button id="sdh" type="button" aria-label="Abrir temas">›</button>');
+const TOOLS=[['t','t1','Simplificador','tabla de verdad ecuacion quine mccluskey simplificar'],['t','t5','Mapa de Karnaugh','karnaugh agrupar'],['t','t2','Circuito','circuito compuertas interruptores'],['t','t3','Galería y Lab','galeria compuertas laboratorio equivalentes morgan'],['t','t4','Conversor','conversor bases binario octal hexadecimal complemento ascii paridad gray bcd'],['t','t6','Simuladores','laboratorio simuladores'],['l','eq','Ecuaciones, compuertas y mapas K','simulador ecuaciones tabla compuertas karnaugh dias 5 6 7'],['l','ar','Suma · resta · × · comparar','aritmetica sumar restar multiplicar comparar sumador'],['l','mx','MUX / DEMUX','multiplexor demultiplexor selector'],['l','lt','Latches y antirrebote','latch sr nand nor flip flop antirrebote dia 9'],['l','sg','7 segmentos (mis ecuaciones)','display siete segmentos bcd']];
+const IDX=[];let tree='<h4>Días de clase</h4>';
+DS.forEach(d=>{const D=DAYS[d-1];if(!D)return;const T=D.topics||[],W=(D.w||[]).length;
+ let it=`<button class="sdi" data-a="d|${d}"><b>Resumen del día</b></button>`;IDX.push({l:`Día ${d} · ${D.title}`,x:D.obj||'',a:`d|${d}`});
+ T.forEach((t,i)=>{it+=`<button class="sdi" data-a="d|${d}|${i+1}">${esc(pl(t.t))}</button>`;IDX.push({l:`Día ${d} · ${pl(t.t)}`,x:pl(t.p)+' '+(t.pts||[]).join(' '),a:`d|${d}|${i+1}`})});
+ if(W)it+=`<button class="sdi" data-a="d|${d}|${T.length+1}">Simuladores del día</button>`;
+ if(D.ex)D.ex.forEach((g,j)=>{it+=`<button class="sdi" data-a="d|${d}|${T.length+W+1+j}">${esc(pl(g.t))}</button>`;IDX.push({l:`Día ${d} · ${pl(g.t)}`,x:g.it.map(r=>pl(r[1])).join(' '),a:`d|${d}|${T.length+W+1+j}`})});
+ tree+=`<details data-d="${d}"><summary>Día ${d} · ${esc(D.title)}</summary>${it}</details>`});
+tree+='<h4>Herramientas</h4>'+TOOLS.map(t=>`<button class="sdi" data-a="${t[0]}|${t[1]}">${t[2]}</button>`).join('');
+TOOLS.forEach(t=>IDX.push({l:'Herramienta · '+t[2],x:t[3],a:t[0]+'|'+t[1]}));
+const sd=$('#sd'),tb=$('#tb2'),bk=$('#sdb');$('#sdt').innerHTML=tree;
+const open=v=>{sd.classList.toggle('on',v);bk.classList.toggle('on',v)};
+const mark=()=>{$('#tb2s').textContent=$('#strip b').textContent;$$('#sd details[data-d]').forEach(x=>{const c=!$('#td').hidden&&+x.dataset.d==curDay;x.classList.toggle('cur',c);if(c)x.open=true})};
+sd.onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;const[k,x,y]=a.dataset.a.split('|');from=null;
+ if(k=='d'){showDay(+x);setTimeout(()=>{const c=y?$$('#dday>.card')[+y]:null;if(c)c.scrollIntoView({behavior:'smooth',block:'start'})},80)}
+ else if(k=='t')go(x);else{go('t6');const b=$(`#lbt [data-l="${x}"]`);if(b)b.click()}
+ mark();if(innerWidth<1100)open(false)};
+$('#sds').oninput=e=>{const q=nz(e.target.value).split(/\s+/).filter(Boolean),r=$('#sdr');r.hidden=!q.length;$('#sdt').hidden=!!q.length;if(!q.length)return;
+ const h=IDX.filter(i=>{const s=nz(i.l+' '+i.x);return q.every(w=>s.includes(w))}).slice(0,40);
+ r.innerHTML=h.length?h.map(i=>`<button class="sdi" data-a="${i.a}">${esc(i.l)}</button>`).join(''):'<p class="note">Sin resultados.</p>'};
+$('#sdr').onclick=e=>{sd.onclick(e);$('#sds').value='';$('#sds').oninput({target:$('#sds')})};
+$('#tb2m').onclick=$('#sdh').onclick=()=>open(true);$('#sdx').onclick=bk.onclick=()=>open(false);
+addEventListener('keydown',e=>{if(e.key=='Escape')open(false)});
+let ly=scrollY;addEventListener('scroll',()=>{const y=scrollY;tb.classList.toggle('hid',y>ly&&y>90);ly=y},{passive:true});
+{const g=go;go=t=>{g(t);mark()}}{const s=showDay;showDay=d=>{s(d);mark()}}mark();
+})();
+</script>
+<script>
+/* ===== añadido: ocultar/mostrar el panel lateral también en computadora ===== */
+(()=>{
+document.head.insertAdjacentHTML('beforeend','<style>body{transition:padding-left .25s}#tb2{transition:transform .25s,left .25s}@media(min-width:1100px){#sdx{display:block}body.nosd{padding-left:0}body.nosd #tb2{left:0}body.nosd #sd{transform:translateX(-103%);box-shadow:none}body.nosd #sdh{display:flex}body.nosd #tb2m{display:inline-block}}</style>');
+const big=()=>innerWidth>=1100,set=v=>{document.body.classList.toggle('nosd',v);try{localStorage.setItem('nosd',v?1:0)}catch(e){}},
+ open=v=>{$('#sd').classList.toggle('on',v);$('#sdb').classList.toggle('on',v)};
+$('#tb2m').onclick=$('#sdh').onclick=()=>big()?set(false):open(true);
+$('#sdx').onclick=()=>big()?set(true):open(false);
+try{if(localStorage.getItem('nosd')=='1')set(true)}catch(e){}
+})();
+</script>
 </body>
 </html>
