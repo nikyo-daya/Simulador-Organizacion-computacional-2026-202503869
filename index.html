@@ -986,6 +986,7 @@ def('seg7eq','D7 · 7 segmentos con mis ecuaciones',{t:'BCD a 7 segmentos: escri
  h:'Escribe una ecuación por segmento (activo en alto) con tus propias variables: define arriba cuántas son, qué letra es cada una y en qué orden (la primera es la MSB). El código de entrada se lee como número binario y se compara en vivo con la tabla del 74LS48 para los valores 0 a 9; del 10 en adelante son Don′t Care. Admite A\', A·B, A+B, ⊕, NAND, NOR, XOR, XNOR y paréntesis.',
  in:[['V','t','DCBA','Variables de entrada, de la MSB (izquierda) a la LSB (derecha): cualquier letra, de 1 a 6'],['N','n',0,63,8,'Código a mostrar (decimal)'],['x','a',[['Cargar ejemplo mínimo','ex'],['Limpiar (todas en 0)','cl']]],...LS.map(l=>['e'+l,'t',EQD[l],'Segmento '+l+' ='])],
  act:(s,k)=>{if(k=='ex')s.V='DCBA';LS.forEach(l=>s['e'+l]=k=='ex'?EQD[l]:'0')},
+ bit:(s,i,inc,set)=>{const n=[...new Set(s.V.toUpperCase().replace(/[^A-Z]/g,''))].slice(0,6).length||1,M=1<<n,c=Math.min(+s.N||0,M-1);s.N=set!=null?set:inc!=null?Math.max(0,Math.min(M-1,c+inc)):(c^(1<<(n-1-i)))&(M-1)},
  f:s=>{const Vs=[...new Set(s.V.toUpperCase().replace(/[^A-Z]/g,''))].slice(0,6),n=Vs.length;
   if(!n)return'<p class="no">Escribe al menos una variable de entrada (por ejemplo DCBA).</p>';
   const M=1<<n,fn={},er={};
@@ -994,11 +995,11 @@ def('seg7eq','D7 · 7 segmentos con mis ecuaciones',{t:'BCD a 7 segmentos: escri
   LS.forEach(l=>{bad[l]=[];for(let c=0;c<Math.min(M,10);c++)if(val(l,c)!=+SEG[c][LS.indexOf(l)])bad[l].push(c)});
   const cu=Math.min(s.N,M-1),cur=row(cu),badD=d=>d<10&&LS.some(l=>bad[l].includes(d)),allOk=LS.every(l=>fn[l]&&!bad[l].length),lit=e=>e.toUpperCase().split('').filter(c=>Vs.includes(c)).length;
   return `<p class="note">Variables: <b>${Vs.join(' · ')}</b> (${Vs[0]} = MSB${n>1?', '+Vs[n-1]+' = LSB':''}) · ${M} combinaciones. ${n<4?`Con ${n} variable(s) solo existen los dígitos 0 a ${M-1}.`:n>4?'Los códigos del 10 en adelante son Don′t Care.':'Los códigos 10 a 15 son Don′t Care.'}</p>`+
-   `<div style="text-align:center">${sv(cur)}<small>Entrada ${Vs.map((v,i)=>v+'='+(cu>>(n-1-i)&1)).join(' ')} · ${cu>9?'Don′t Care: así responde tu circuito':'dígito '+cu}</small></div>`+
+   `<div class="bitp">${Vs.map((v,i)=>{const b=cu>>(n-1-i)&1;return`<button type="button" class="kk v${b?' on':''}" data-bit="${i}"><small>${v} · peso ${1<<(n-1-i)}</small><b>${b}</b></button>`}).join('')}<span class="eqs">=</span><div class="numb"><button type="button" class="b alt" data-inc="-1">−</button><b>${cu}</b><button type="button" class="b alt" data-inc="1">+</button></div></div><div style="text-align:center">${sv(cur)}<small>${Vs.map((v,i)=>v+'='+(cu>>(n-1-i)&1)).join(' ')} (${bt(cu,n)}₂ = ${cu}) · ${cu>9?'Don′t Care: así responde tu circuito':'dígito '+cu} · toca un bit para cambiarlo</small></div>`+
    '<div class="lo">'+LS.map((l,i)=>`<div><small>${l}</small>${lp(cur[i])}</div>`).join('')+'</div>'+
    rw(LS.map(l=>er[l]?`<span class="no">${l}: error de sintaxis (${er[l]})</span>`:`${l} = ${s['e'+l]} · ${lit(s['e'+l])} literales · `+(bad[l].length?`<span class="no">✗ difiere de la tabla en: ${bad[l].join(', ')}</span>`:`<span class="ok">✓ correcta para 0 a ${Math.min(M,10)-1}</span>`)))+
-   '<div class="sg16">'+[...Array(M).keys()].map(d=>`<div class="${badD(d)?'bad':d>9?'dc':''}"${d==cu?' style="outline:2px solid var(--link)"':''}>${sv(row(d),'mini')}${d}${d>9?' (X)':''}<br><small>${bt(d,n)}</small></div>`).join('')+'</div>'+
-   ok(allOk,allOk?`Las 7 ecuaciones reproducen los dígitos 0 a ${Math.min(M,10)-1} ✓`:'Los códigos en rojo no coinciden con la tabla; revisa los segmentos marcados con ✗.')}});
+   '<div class="sg16">'+[...Array(M).keys()].map(d=>`<div data-set="${d}" class="${badD(d)?'bad':d>9?'dc':''}"${d==cu?' style="outline:2px solid var(--link)"':''}>${sv(row(d),'mini')}${d}${d>9?' (X)':''}<br><small>${bt(d,n)}</small></div>`).join('')+'</div>'+
+   ok(allOk,allOk?`Las 7 ecuaciones reproducen los dígitos 0 a ${Math.min(M,10)-1} ✓`:'Los códigos en rojo no coinciden con la tabla; revisa los segmentos marcados con ✗.')+`<p class="note"><b>Tabla de verdad completa</b> · entradas y salidas de los 7 segmentos (toca una fila para verla en el display; en rojo lo que no coincide con el 74LS48)</p><table class="tt"><tr><th>m<th>${Vs.join('<th>')}${LS.map(l=>`<th>${l}`).join('')}<th>Estado</tr>${[...Array(M).keys()].map(d=>{const r=row(d);return`<tr class="${d==cu?'cur':''}" data-set="${d}" style="cursor:pointer"><td class="mi">${d}`+[...bt(d,n)].map(x=>`<td>${x}`).join('')+r.map((v,i)=>`<td class="${bad[LS[i]].includes(d)?'no':v?'v1':''}">${v}`).join('')+`<td>${badD(d)?'<span class="no">✗ no coincide</span>':d>9?'Don′t Care':'✓'}</tr>`}).join('')}</table>`}});
 
 /* ---------- motor de simuladores ---------- */
 function mount(e,id,head){const S=SIM[id],s={};
@@ -1013,6 +1014,7 @@ function mount(e,id,head){const S=SIM[id],s={};
  const dr=()=>{c.querySelectorAll('button[data-k]').forEach(b=>{const v=s[b.dataset.k];b.textContent=b.dataset.k+' = '+v;b.classList.toggle('on',!!v)});o.innerHTML=ss(S.f(s))};
  c.onclick=ev=>{const a=ev.target.closest('[data-a]');if(a){S.act(s,a.dataset.a);c.querySelectorAll('input[type=text]').forEach(x=>x.value=s[x.dataset.k]);dr();return}const b=ev.target.closest('button[data-k]');if(b){s[b.dataset.k]^=1;dr()}};
  c.oninput=ev=>{const t=ev.target,k=t.dataset.k;if(!k||t.tagName=='BUTTON')return;let v=t.tagName=='SELECT'||t.type=='text'?t.value:parseInt(t.value);if(t.type=='number'){if(isNaN(v))return;v=Math.max(+t.min,Math.min(+t.max,v))}s[k]=v;dr()};
+ o.onclick=ev=>{const b=ev.target.closest('[data-bit],[data-inc],[data-set]');if(!b||!S.bit)return;const d=b.dataset;S.bit(s,d.bit!=null?+d.bit:null,d.inc!=null?+d.inc:null,d.set!=null?+d.set:null);const ni=c.querySelector('input[data-k="N"]');if(ni)ni.value=s.N;dr()};
  dr()}
 let simCur='bcdx3';
 const bar=$('#simbar');bar.innerHTML=ORD.map(i=>`<button type="button" data-s="${i}">${SIM[i].n}</button>`).join('');
@@ -1346,5 +1348,7 @@ try{if(localStorage.getItem('nosd')=='1')set(true)}catch(e){}
 })();
 </script>
 <style>/* tablas de verdad: altura automática, sin barra vertical */.trv,#ao .trv,.svc .tv,.defR #tt,.lab .sc,#dday .sc{max-height:none!important;height:auto!important;overflow-y:visible!important;overflow-x:auto}</style>
+<style>.bitp{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin:12px 0}.bitp .kk{display:flex;flex-direction:column;align-items:center;min-width:84px;padding:8px 12px}.bitp .kk b{font-size:28px}.bitp .kk small{font-size:11px}.bitp .numb{display:flex;align-items:center;gap:10px}.bitp .numb b{font-size:36px;min-width:56px;text-align:center}.bitp .eqs{font-size:30px}.bitp .kk.on{background:var(--car);color:#fff}</style>
+<style>.bitp .kk{height:auto;min-height:80px;flex:0 0 auto;justify-content:center;gap:4px;line-height:1.1;padding:10px 14px}.bitp .kk b{line-height:1}</style>
 </body>
 </html>
