@@ -608,6 +608,30 @@ function lab(){const a=$('#e1').value,b=$('#e2').value,L=[...new Set((nw(a)+nw(b
  catch(e){o.innerHTML=`<p class="no">${e.message}</p>`}}
 $('#e1').oninput=$('#e2').oninput=lab;$('#luse').onclick=()=>{$('#e1').value=simp('sop').expr;$('#e2').value=simp('pos').expr;lab()};
 /* ===== conversor ===== */
+const tabla=f=>`<div class="trv"><table class="tt">${f.map((r,i)=>'<tr>'+r.map(c=>(i?'<td>':'<th>')+c+(i?'</td>':'</th>')).join('')+'</tr>').join('')}</table></div>`;
+const sumaPesos=(x,n)=>{const t=[];for(let i=n-1;i>=0;i--)if(x>>i&1)t.push(1<<i);return t.join(' + ')||'0'};
+function pasos4(p,r,n,m,C1,C2){const N=p.i+(m?'.'+p.f:''),max=D[r-1],dig=[...p.i+p.f],c1=[...C1.replace('.','')],c2=[...C2.replace('.','')];
+ const pos=k=>k<n?`r<sup>${n-1-k}</sup>`:`r<sup>−${k-n+1}</sup>`;
+ let carry=1;const suma=[];for(let k=c1.length-1;k>=0;k--){const v=D.indexOf(c1[k]),t=v+carry;suma.push([pos(k),`${c1[k]} + ${carry} = ${t}`,c2[k],t>=r?'sí, pasa 1':'no']);carry=t>=r?1:0}
+ let z=dig.length-1;while(z>=0&&dig[z]=='0')z--;
+ return `<p><b>Datos:</b> N = ${N}, base r = ${r}, n = ${n} dígitos enteros, m = ${m} fraccionarios.</p>
+ <p><b>Paso 1 · Complemento a r−1 (a ${r-1}).</b> Fórmula: (r<sup>n</sup> − r<sup>−m</sup>) − N. Equivale a restar cada dígito de ${max}.</p>
+ ${tabla([['Posición','Dígito','Operación','Resultado'],...dig.map((d,k)=>[pos(k),d,`${r-1} − ${D.indexOf(d)}`,c1[k]])])}<p>C<sub>${r-1}</sub> = <b>${C1}</b></p>
+ <p><b>Paso 2 · Complemento a r (a ${r}).</b> Se suma 1 en la última posición a C<sub>${r-1}</sub>, de derecha a izquierda.</p>
+ ${tabla([['Posición','Suma','Dígito','¿Acarreo?'],...suma])}<p>C<sub>${r}</sub> = <b>${C2}</b>${carry?' (el acarreo final se descarta)':''}</p>
+ <p><b>Otra forma (atajo):</b> ${z<0?'N = 0, así que su complemento a r es 0.':`se copian los ceros de la derecha, el primer dígito distinto de cero (${dig[z]}) se resta de ${r} y los de su izquierda se restan de ${r-1}.`}</p>
+ <p><b>Comprobación:</b> N + C<sub>${r}</sub> = r<sup>n</sup>, es decir, da ceros y un acarreo que se descarta.</p>${r==2?'<p>En binario: C<sub>1</sub> invierte los bits y C<sub>2</sub> = C<sub>1</sub> + 1 representa −N.</p>':''}`}
+function pasos5(ds,bs,gray,a){const dg=[...ds],bin=(x,n)=>x.toString(2).padStart(n,'0'),chr=c=>c=='<'?'&lt;':c=='&'?'&amp;':c==' '?'␣':c;
+ const g=[...bs].map((b,i)=>i?[`g${bs.length-1-i}`,`${bs[i-1]} ⊕ ${b}`,gray[i]]:[`g${bs.length-1}`,`se copia el primer bit (${b})`,gray[0]]);
+ return `<p><b>5.1 · BCD 8421.</b> Cada dígito decimal se cambia, por separado, a 4 bits con pesos 8-4-2-1.</p>
+ ${tabla([['Dígito','Pesos que suman','BCD'],...dg.map(d=>[d,sumaPesos(+d,4),bin(+d,4)])])}<p>BCD = <b>${dg.map(d=>bin(+d,4)).join(' ')}</b></p>
+ <p><b>5.2 · Exceso-3.</b> A cada dígito se le suma 3 y luego se pasa a 4 bits.</p>
+ ${tabla([['Dígito','Suma','Pesos','Exceso-3'],...dg.map(d=>[d,`${d} + 3 = ${+d+3}`,sumaPesos(+d+3,4),bin(+d+3,4)])])}<p>Exceso-3 = <b>${dg.map(d=>bin(+d+3,4)).join(' ')}</b></p>
+ <p><b>5.3 · Gray.</b> Primero ${ds} en binario puro: ${bs}. El primer bit se copia y cada uno de los demás es el XOR con el bit binario anterior.</p>
+ ${tabla([['Bit Gray','Operación','Resultado'],...g])}<p>Gray = <b>${gray}</b></p>
+ <p><b>5.4 · ASCII.</b> ${a>=32&&a<=126?`El número ${a} es el código del carácter '${chr(String.fromCharCode(a))}': ${a} = ${sumaPesos(a,7)} → ${bin(a,7)} = 0x${a.toString(16).toUpperCase()}.`:`${ds} no es un código imprimible (32 a 126).`} Para escribir el número como texto, se codifica cada dígito (48 + dígito):</p>
+ ${tabla([['Carácter','Código','Pesos','ASCII 7 bits','Hex'],...dg.map(d=>[d,`48 + ${d} = ${48+ +d}`,sumaPesos(48+ +d,7),bin(48+ +d,7),(48+ +d).toString(16)])])}`}
+
 const D='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',CI=['c0','c1','c2','c3','c4'];
 $('#rc').innerHTML=Array.from({length:35},(_,i)=>`<option ${i+2==5?'selected':''}>${i+2}</option>`).join('');
 const rOf=i=>i==4?+$('#rc').value:+$('#'+CI[i]).dataset.r;
@@ -628,8 +652,8 @@ function convRun(src){
  const H=`<details open><summary>1 · Notación polinomial (base ${r} → decimal)</summary><div class="poly">N = ${poly}<br>= ${fmt(p.N,p.den,10,12)}₁₀</div></details>
  <details open><summary>2 · Decimal → otras bases (divisiones sucesivas de la parte entera ${ip})</summary>${[2,8,16].map(b=>`<b>Base ${b}</b><pre>${divs(ip,b)}\n= ${ip.toString(b).toUpperCase()}</pre>`).join('')}</details>
  <details open><summary>3 · Agrupamiento directo binario ↔ octal / hexadecimal</summary><pre>Binario:  ${bs}\nGrupos de 4 → ${g4.join(' ')}  =  ${g4.map(g=>parseInt(g,2).toString(16).toUpperCase()).join(' ')}₁₆\nGrupos de 3 → ${g3.join(' ')}  =  ${g3.map(g=>parseInt(g,2)).join(' ')}₈</pre></details>
- <details open><summary>4 · Complementos (Día 2) con n=${n_} enteros y m=${m_} fraccionarios</summary><pre>C<sub>r−1</sub> = (r<sup>n</sup> − r<sup>−m</sup>) − N  →  cada dígito d pasa a ${r-1}−d\nN        = ${p.i}${m_?'.'+p.f:''}<sub>${r}</sub>\nC<sub>${r-1}</sub> (r−1) = ${C1}\nC<sub>${r}</sub> (r)   = ${C2}${r==2?'\n(en binario: C1 = invertir bits; C<sub>2</sub> = C1 + 1 ⇒ representa −N en complemento a 2)':''}</pre></details>
- <details open><summary>5 · Códigos de la parte entera ${ds}</summary><pre>BCD 8421  : ${bcd.join(' ')}\nExceso-3  : ${xs3.join(' ')}\nGray      : ${gray}\nASCII     : ${a>=32&&a<=126?`'${esc(String.fromCharCode(a))}'`:'— (fuera de 32–126)'}</pre></details>`;$('#cout').innerHTML=ss(H)}
+ <details open><summary>4 · Complementos (Día 2) con n=${n_} enteros y m=${m_} fraccionarios</summary>${pasos4(p,r,n_,m_,C1,C2)}</details>
+ <details open><summary>5 · Códigos de la parte entera ${ds}, paso a paso</summary>${pasos5(ds,bs,gray,a)}</details>`;$('#cout').innerHTML=ss(H)}
 CI.forEach((id,i)=>$('#'+id).oninput=()=>convRun(i));$('#rc').onchange=()=>convRun(2);
 /* ===== curso por días ===== */
 const ACTS=[],W={},YT=i=>'https://www.youtube.com/watch?v='+i,
@@ -844,14 +868,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('.symref [data-i]
 
 /* ===== texto a binario, ASCII y paridad ===== */
 {const P=(m,b7)=>{const o=[...b7].filter(c=>c=='1').length;return String(m[0]=='p'?o%2:1-o%2)};
+function pasosTexto(ch,m){if(!ch.length)return'';
+ return '<p><b>Paso a paso por carácter</b></p>'+ch.slice(0,20).map((c,i)=>{const k=c.codePointAt(0),b=k.toString(2).padStart(7,'0'),o=[...b].filter(x=>x=='1').length,par=m[0]=='p',bit=par?o%2:1-o%2,fin=m=='n'?b:m[1]=='m'?bit+b:b+bit,t=[];for(let e=b.length-1;e>=0;e--)if(Math.floor(k/2**e)%2)t.push(2**e);
+  return `<details${i?'':' open'}><summary>${c==' '?'espacio':esc(c)} → ${fin}</summary><ol class="pts"><li>Código ${k<128?'ASCII':'Unicode'}: ${k}.</li><li>A binario por pesos: ${k} = ${t.join(' + ')||0} → ${b}.</li><li>A hexadecimal: ${k} ÷ 16 = ${Math.floor(k/16)}, resto ${k%16} → 0x${k.toString(16).toUpperCase().padStart(2,'0')}.</li>${m=='n'?'<li>Sin paridad: se usan los bits tal cual.</li>':`<li>Contar unos en ${b}: hay ${o}.</li><li>Paridad ${par?'par':'impar'}: el bit P = ${bit}, para que el total (${o+bit}) sea ${par?'par':'impar'}.</li><li>P va al ${m[1]=='m'?'inicio':'final'}: <b>${fin}</b>.</li>`}</ol></details>`}).join('')+(ch.length>20?'<p class="note">Se detallan los primeros 20 caracteres.</p>':'')}
+function pasosBin(g,m){return g.slice(0,20).map(x=>{if(!/^[01]+$/.test(x))return`<p>${esc(x)}: no es binario.</p>`;let d=x,v='';
+  if(x.length==8&&m!='n'){const o=[...x].filter(c=>c=='1').length,ok=o%2==(m[0]=='p'?0:1);d=m[1]=='m'?x.slice(1):x.slice(0,7);v=`Hay ${o} unos: paridad ${ok?'correcta':'<b>incorrecta (posible error)</b>'}; se quita P → ${d}. `}
+  const t=[...d].map((b,i)=>b=='1'?2**(d.length-1-i):0).filter(Boolean),k=parseInt(d,2);return`<p>${x}: ${v}${d} = ${t.join(' + ')||0} = ${k} → “${k<=0x10ffff?esc(String.fromCodePoint(k)):'?'}”.</p>`}).join('')}
 function ascDraw(){const ch=[...$('#at').value],m=$('#ap').value,sep=$('#as').value;let r='',B=[],H=[],D=[],ext=0;
  ch.forEach(c=>{const k=c.codePointAt(0),b7=k.toString(2).padStart(7,'0');if(k>127)ext=1;const p=m=='n'?'':P(m,b7),b8=!p?b7:m[1]=='m'?p+b7:b7+p,hx=k.toString(16).toUpperCase().padStart(2,'0');B.push(b8);H.push(hx);D.push(k);
   r+=`<tr><td><b>${c==' '?'␣':esc(c)}</b></td><td>${k}</td><td>0x${hx}</td><td><code>${b7}</code></td><td>${p||'—'}</td><td><code>${b8}</code></td></tr>`});
  $('#ao').innerHTML=ch.length?`<div class="trv"><table class="tt"><tr><th>Car</th><th>Dec</th><th>Hex</th><th>ASCII 7b</th><th>P</th><th>${m=='n'?'Bits':'8 bits (P + ASCII)'}</th></tr>${r}</table></div>`+(ext?'<p class="note">Los caracteres fuera de ASCII (ñ, tildes) usan más de 7 bits en esta tabla.</p>':''):'<p class="note">Escribe un texto para convertirlo.</p>';
  const T=B.join(sep);$('#ar').innerHTML=`<div class="big">${T||'…'}</div><div class="ctl"><button type="button" class="b alt" data-cp="${T}">Copiar binario</button><button type="button" class="b alt" data-cp="${H.join(' ')}">Copiar hex</button></div><p class="note">Hex: ${H.join(' ')||'—'}<br>Decimal: ${D.join(' ')||'—'}<br>${ch.length} caracteres · ${B.join('').length} bits</p><div class="ctl"><label class="grow">Binario a texto (grupos de 7 u 8 bits)<input id="ab" placeholder="01010101 01010011" autocomplete="off" spellcheck="false"></label></div><div class="big" id="abo">…</div>`;
- $('#ab').oninput=bin2t}
+ $('#ab').oninput=bin2t;let pt=$('#apasos');if(!pt){pt=document.createElement('div');pt.id='apasos';$('#ao').after(pt)}pt.innerHTML=pasosTexto(ch,m);if($('#ab').value)bin2t()}
 function bin2t(){const v=$('#ab').value.trim(),m=$('#ap').value;let g=v.split(/\s+/).filter(Boolean);if(g.length==1&&g[0].length>8)g=g[0].match(new RegExp('.{1,'+(g[0].length%8?7:8)+'}','g'));
- $('#abo').textContent=g.map(x=>{if(!/^[01]+$/.test(x))return'?';if(x.length==8&&m!='n')x=m[1]=='m'?x.slice(1):x.slice(0,7);return String.fromCodePoint(parseInt(x,2))}).join('')||'…'}
+ $('#abo').textContent=g.map(x=>{if(!/^[01]+$/.test(x))return'?';if(x.length==8&&m!='n')x=m[1]=='m'?x.slice(1):x.slice(0,7);return String.fromCodePoint(parseInt(x,2))}).join('')||'…';let q=$('#abpasos');if(!q){q=document.createElement('div');q.id='abpasos';$('#abo').after(q)}q.innerHTML=pasosBin(g,m)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-cp]');if(b)try{navigator.clipboard.writeText(b.dataset.cp)}catch(_){}});
 ['#at','#ap','#as'].forEach(x=>$(x).addEventListener('input',ascDraw));$('#ap').addEventListener('change',ascDraw);$('#as').addEventListener('change',ascDraw);ascDraw()}
 
@@ -2051,7 +2081,7 @@ body.navmin #nav,body.navmin #dnav{display:none!important}
 {
 const n=document.getElementById('nav'),d=document.getElementById('dnav'),b=document.createElement('button');
 b.type='button';b.className='navfold';b.setAttribute('aria-controls','nav dnav');d.before(b);
-let min=false;try{min=localStorage.getItem('navmin')==='1'}catch(e){}
+let min=innerWidth<700;try{const v=localStorage.getItem('navmin');if(v!==null)min=v==='1'}catch(e){}
 const draw=()=>{const v=!d.hidden?d:!n.hidden?n:null;b.hidden=!v;document.body.classList.toggle('navmin',min);if(!v)return;
  const on=v.querySelector('button.on'),t=on?(on.getAttribute('aria-label')||on.textContent):(v===d?'Días de clase':'Herramientas');
  const h=`<span>${t}</span><span>${min?'Bajar menú ▾':'Subir menú ▴'}</span>`;if(b.innerHTML!==h)b.innerHTML=h;b.setAttribute('aria-expanded',!min)};
@@ -2155,5 +2185,126 @@ SB.t10=['lace','Asistente'];
 {const g=go;go=t=>{g(t);if(t=='t10'){document.getElementById('nav').hidden=true;document.getElementById('dnav').hidden=true;document.querySelectorAll('#vw button').forEach(b=>b.classList.toggle('on',b.dataset.v=='as'))}}}
 }
 </script>
+<style>
+/* ===== correcciones ===== */
+.pane input,.pane select,.pane textarea,.pane label{max-width:100%;min-width:0}
+.pane .ctl>*{max-width:100%;min-width:0}
+.pane label:has(>sub){display:block}
+.pane label:has(>sub)>input{display:block;margin-top:3px}
+#dday table{width:100%;min-width:0}
+#dday table th,#dday table td{padding:6px 7px;font-size:12px;white-space:normal;overflow-wrap:break-word;hyphens:auto}
+.desliza::before{content:"Desliza la tabla para ver más →";display:block;position:sticky;left:0;padding:4px 8px;font:700 11px Verdana,sans-serif;color:var(--link)}
+.pane button.kk{min-height:34px;padding:5px 14px;border-radius:999px;font:700 12px Verdana,sans-serif}
+@media(max-width:699px){#sdh{top:auto;bottom:14px;left:10px;width:40px;height:40px;padding:0;border-radius:50%;transform:none}}
+</style>
+<script>
+{
+const vacio=a=>a.every(x=>x&&!x.value);
+const host=document.getElementById('lbm'),on=()=>(document.querySelector('#lbt button.on')||{dataset:{}}).dataset.l;
+const put=(x,v,ev='input')=>{x.value=v;x.dispatchEvent(new Event(ev,{bubbles:true}))};
+const q=k=>host.querySelector(`[data-k="${k}"],.${k}`);
+function ejemplo(){const k=on(),mk=(host.firstElementChild||host);if(!host.offsetParent||mk.dataset.ej===k)return;
+ if(k=='fq'){const v={f:10,n:3,tcq:25,tc:10,g:2,tp:10,su:20,th:5};if(q('f')){mk.dataset.ej=k;if(vacio(Object.keys(v).map(q)))for(const i in v)put(q(i),v[i])}}
+ else if(k=='ar'){if(q('n')&&q('l')){mk.dataset.ej=k;if(vacio([q('n'),q('l')])){put(q('n'),4);put(q('l'),'5, 3, 2')}}}
+ else if(k=='sg'){const b=[...host.querySelectorAll('button')].find(x=>x.textContent.startsWith('Cargar ejemplo'));if(b){mk.dataset.ej=k;if(vacio([q('ea'),q('eb')]))b.click()}}
+ else if(k=='eq'){const s=q('pr');if(s&&s.options.length>1){mk.dataset.ej=k;if(!s.selectedIndex&&vacio([q('vv')])){s.selectedIndex=1;put(s,s.value,'input');put(s,s.value,'change')}}}
+ else if(k=='ff'){const b=[...host.querySelectorAll('button')].find(x=>x.textContent.startsWith('Ejercicio estrella'));if(b){mk.dataset.ej=k;const i=host.querySelectorAll('input');if(![...i].some(x=>/[01]{3}/.test(x.value)))b.click()}}
+ else if(k=='mx'){const i=[...host.querySelectorAll('input[data-d]')];if(i.length){mk.dataset.ej=k;if(vacio(i))i.forEach((x,j)=>put(x,[0,1,1,0][j%4]))}}}
+function arreglar(){
+ if(on()=='mx'&&host.querySelector('.res table'))host.querySelectorAll('.kcb h3,.kcb h4,.kcb h5').forEach(h=>{if(h.textContent.trim()!='Tabla de verdad')return;let e=h;do{e.style.display='none';e=e.nextElementSibling}while(e&&!/^H\d$/.test(e.tagName))});
+ document.querySelectorAll('#dday table').forEach(t=>{const p=t.parentElement;p.classList.toggle('desliza',p.clientWidth>0&&t.scrollWidth>p.clientWidth+2)})}
+let t;const run=()=>{clearTimeout(t);t=setTimeout(()=>{ejemplo();arreglar()},30)};
+const o=new MutationObserver(run);[host,document.getElementById('dday')].forEach(x=>o.observe(x,{childList:true,subtree:true}));
+addEventListener('resize',run);run();
+let sgListo=false;new MutationObserver(()=>{if(on()!='sg'||sgListo)return;setTimeout(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.offsetParent&&x.textContent.startsWith('Cargar ejemplo mínimo'));if(b){sgListo=true;b.click()}},60)}).observe(document.getElementById('lbt'),{attributes:true,subtree:true,attributeFilter:['class']});
+/* barra lateral: un solo día abierto */
+document.getElementById('sd').addEventListener('toggle',e=>{const d=e.target,s=document.querySelector('#sd input');if(d.open&&d.matches('details[data-d]')&&!(s&&s.value))document.querySelectorAll('#sd details[data-d][open]').forEach(x=>{if(x!==d)x.open=false})},true);
+}
+</script>
+<style>
+/* circuito completo sin recortes e interruptores legibles */
+.chalk svg{display:block;width:100%!important;min-width:0!important;max-width:760px!important;height:auto!important;margin:0 auto}
+.chalk .sw{cursor:pointer}
+.chalk .sw circle{r:7px;transform:translateX(6px)}
+</style>
+<style>
+#strip{flex-direction:column;justify-content:center!important;align-items:flex-start!important;gap:4px}
+#strip>small{display:block;position:relative;max-width:100%;font:14px/1.4 Verdana,sans-serif;color:var(--esp);text-shadow:0 0 8px #fff,0 0 8px #fff}
+h2.rep{display:none!important}
+</style>
+<script>
+{
+const strip=document.getElementById('strip');
+const n=t=>t.toLowerCase().replace(/\s+/g,' ').trim();
+function subtitulo(){const b=strip.querySelector('b');if(!b)return;
+ const name=n(b.textContent),h=[...document.querySelectorAll('.pane h2')].find(x=>x.offsetParent||(x.classList.contains('rep')&&x.parentElement.offsetParent));
+ let sub='',dup=false;
+ if(h){const sm=h.querySelector('small'),t=[...h.childNodes].filter(x=>x!==sm).map(x=>x.textContent).join('').trim(),d=name.match(/^día (\d+)/);
+  if(d&&n(t).startsWith('día '+d[1]+' ')){dup=true;sub=t.split(' · ').slice(1).join(' · ')}
+  else if(!d&&t.length>3&&(n(t).startsWith(name)||name.startsWith(n(t)))){dup=true;sub=sm?sm.textContent.trim():''}}
+ document.querySelectorAll('h2.rep').forEach(x=>{if(x!==h||!dup)x.classList.remove('rep')});
+ if(dup)h.classList.add('rep');
+ let e=strip.querySelector('small');
+ if(!sub){e&&e.remove();return}
+ if(!e){e=document.createElement('small');strip.append(e)}
+ if(e.textContent!==sub)e.textContent=sub}
+let t;const run=()=>{clearTimeout(t);t=setTimeout(subtitulo,40)};
+new MutationObserver(run).observe(document.querySelector('main')||document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});run();
+}
+</script>
+<style>
+/* ===== pulido 2,3,4,6,8,9,10 ===== */
+/* 2 · un solo borde */
+.pane .card .card{border:0!important;box-shadow:none!important;outline:0!important;background:transparent!important;padding-left:0;padding-right:0}
+.pane .card .card+.card{border-top:1px solid var(--latte)!important;border-radius:0!important}
+/* 3 · esquinas */
+.pane .card,#strip,header{border-radius:16px}
+.pane .help,.pane .sc,.pane table,.pane textarea,.pane input,.pane select,.pane details,.pane .chalk,#t9 iframe,#t10 .msg2,.pane h2,.pane h3{border-radius:12px}
+.pane button,.tbar button{border-radius:999px}
+.pane #akbox{border-radius:12px}
+.card:has(>h2.rep:only-child){display:none}
+#dday table th,#dday table td{hyphens:none;overflow-wrap:normal}
+/* 4 · jerarquía de botones */
+.pane button.b{background:var(--esp);border:1.5px solid var(--esp);color:#fff}
+.pane button.b.alt{background:transparent;border:1.5px solid var(--mocha);color:var(--esp)}
+.pane button.b.alt:hover{background:var(--hi)}
+/* 6 · letra de tablas */
+.pane table,.pane table th,.pane table td{font-family:Verdana,sans-serif}
+.pane table td.mono,.pane table th.mono{font-family:'DM Mono',monospace}
+/* 8 · frase discreta */
+.banner{justify-content:center!important;animation:none!important}
+.banner span{animation:none!important;transform:none!important}
+.banner span+span{display:none}
+/* 9 · circuitos en pizarra */
+.chalk{background:#2b3140!important}
+.chalk svg [fill="#5a4234"],.chalk svg [fill="#4a3226"]{fill:#475066}
+.chalk svg [stroke="#7d6656"]{stroke:#7c869c}
+.chalk svg [fill="#7d6656"]{fill:#7c869c}
+.chalk svg [stroke="#e8d5b0"]{stroke:#d6dbe6}
+.chalk svg [fill="#f6ecda"]{fill:#f4f6fa}
+/* 10 · transiciones */
+@media(prefers-reduced-motion:no-preference){
+ .pane:not([hidden]){animation:entra .25s ease-out}
+ @keyframes entra{from{opacity:0;transform:translateY(6px)}}
+ .pane button,#vw button,nav button{transition:background-color .15s,border-color .15s,color .15s}
+ .fotos>*{transition:transform .2s,box-shadow .2s}
+ .fotos>*:hover{transform:translateY(-3px);box-shadow:0 8px 18px #0002}}
+</style>
+<script>
+{
+const marca=()=>document.querySelectorAll('.pane td,.pane th').forEach(c=>c.classList.toggle('mono',/^[\s01Xx×\-—]+$|[←⊕⊙∧∨Σ∏Π′]|[A-Za-z0-9]'|_|\b[01]{3,}\b|\b[A-Z][0-9]?\s?[=+·]/.test(c.textContent)));
+let t;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(marca,60)}).observe(document.querySelector('main')||document.body,{childList:true,subtree:true});marca();
+/* la fila de fotos, para el efecto al pasar el cursor */
+const f=[...document.querySelectorAll('div,span,button,figure')].find(e=>e.textContent.trim()==='innocent world'&&e.getBoundingClientRect().width>60);
+if(f){let c=f;while(c.parentElement&&!/fragile/.test(c.parentElement.textContent))c=c.parentElement;c.parentElement&&c.parentElement.classList.add('fotos')}
+}
+</script>
+<style>
+/* recuadros de ayuda: gris, con la imagen dentro */
+.help,.help.why{background:#e9eaec!important;border-left-color:#8d93a1!important;min-height:66px;box-sizing:border-box;padding-top:12px!important;padding-bottom:12px!important}
+.help::before{top:50%!important;transform:translateY(-50%);box-sizing:border-box}
+.help[hidden]{display:none!important}
+#back:not([hidden]){display:flex;align-items:center}
+</style>
 </body>
 </html>
