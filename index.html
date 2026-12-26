@@ -2094,5 +2094,66 @@ const open=i=>{[...bar.children].forEach((b,j)=>b.classList.toggle('on',i==j));F
 bar.onclick=e=>{const b=e.target.closest('button');if(b)open([...bar.children].indexOf(b))};
 }
 </script>
+<style>
+#t10 .log{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+#t10 .msg2{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 14px;border:1px solid var(--latte);border-radius:14px;background:#ffffffcc}
+#t10 .msg2.yo{background:var(--hi);align-self:flex-end;max-width:85%}
+#t10 textarea{width:100%;font:14px 'DM Mono',monospace;padding:10px;border:1px solid var(--latte);border-radius:14px;background:#fff;color:var(--esp)}
+#t10 img{max-width:220px;max-height:220px;border-radius:12px;border:1px solid var(--latte);display:block}
+</style>
+<script>
+{
+document.getElementById('t9').insertAdjacentHTML('afterend',`<section id="t10" class="pane" hidden><div class="card"><h2>Asistente<small>pregunta o escanea un ejercicio; responde con base en el curso</small></h2>
+<details id="akbox"><summary>Conectar la IA (clave de la API de Gemini)</summary><p class="note">Crea tu clave en Google AI Studio. Tiene un nivel gratuito con límites de uso; no envíes datos personales. Se guarda solo en este navegador. No la escribas en el código ni la subas al repositorio.</p><div class="ctl"><label class="grow">Clave<input id="gkey" type="password" autocomplete="off"></label><label style="flex-direction:row;align-items:center"><input id="akeep" type="checkbox">Recordar</label><button type="button" class="b alt" id="adel">Borrar clave</button></div></details>
+<div class="log" id="alog" aria-live="polite"></div><img id="aprev" alt="Foto adjunta" hidden>
+<textarea id="aq" rows="3" placeholder="Escribe tu pregunta o pega una imagen" aria-label="Pregunta"></textarea>
+<div class="ctl"><button type="button" class="b alt" id="acam">Escanear con cámara</button><button type="button" class="b alt" id="apic">Subir foto</button><button type="button" class="b alt" id="anew">Nueva consulta</button><button type="button" class="b" id="asend">Preguntar</button></div>
+<input type="file" accept="image/*" capture="environment" id="af1" hidden><input type="file" accept="image/*" id="af2" hidden></div></section>`);
+const q=id=>document.getElementById(id),ta=q('aq'),log=q('alog'),key=q('gkey');let img=null,hist=[],busy=false,gen=0;
+const store=(f)=>{try{return f()}catch(e){return null}};
+key.value=store(()=>localStorage.getItem('gkey'))||'';q('akeep').checked=!!key.value;if(!key.value)q('akbox').open=true;
+const save=()=>store(()=>q('akeep').checked?localStorage.setItem('gkey',key.value.trim()):localStorage.removeItem('gkey'));
+key.onchange=q('akeep').onchange=save;q('adel').onclick=()=>{key.value='';q('akeep').checked=false;save()};
+const txt=h=>{const e=document.createElement('div');e.innerHTML=String(h).replace(/<\/(li|p|tr)>|<br>/g,'\n$&');return e.textContent};
+const course=()=>DAYSEQ.map(n=>[n,DAYS[n-1]]).filter(x=>x[1]).map(([n,D])=>({n,s:[`DÍA ${n}: ${D.title}. ${D.obj||''}`,
+ ...(D.topics||[]).map(t=>[t.t,t.p,...(t.pts||[]),...(t.tbl||[]).map(r=>r.join(' | '))].join('\n')),
+ ...(D.ex||[]).flatMap(g=>g.it.map(r=>`Ejercicio ${r[0]}: ${r[1]}. Clave: ${r[3]}`))].map(txt)}));
+function add(t,yo){const e=document.createElement('div');e.className='msg2'+(yo?' yo':'');e.textContent=t;log.append(e);return e}
+function setImg(file){if(!file||!file.type.startsWith('image/'))return;const u=URL.createObjectURL(file),i=new Image;
+ i.onload=()=>{const k=Math.min(1,1568/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.85);q('aprev').src=img;q('aprev').hidden=false;URL.revokeObjectURL(u)};
+ i.onerror=()=>add('No pude abrir esa imagen. Prueba con JPG o PNG.');i.src=u}
+q('acam').onclick=()=>q('af1').click();q('apic').onclick=()=>q('af2').click();
+q('af1').onchange=q('af2').onchange=e=>{setImg(e.target.files[0]);e.target.value=''};
+ta.onpaste=e=>{const f=[...e.clipboardData.files][0];if(f){e.preventDefault();setImg(f)}};
+const clear=()=>{img=null;q('aprev').hidden=true};
+q('anew').onclick=()=>{gen++;hist=[];busy=false;q('asend').disabled=false;log.textContent='';ta.value='';clear()};
+function search(s){const n=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),w=n(s).split(/\W+/).filter(x=>x.length>2);
+ const r=course().flatMap(d=>d.s.slice(1).map(t=>({d:d.n,t,p:w.filter(x=>n(t).includes(x)).length+(n(t).includes(n(s))?9:0)}))).filter(x=>x.p).sort((a,b)=>b.p-a.p).slice(0,3);
+ return r.length?'Sin IA conectada. Esto es lo más parecido en el curso:\n\n'+r.map(x=>`Día ${x.d}\n${x.t}`).join('\n\n'):'No encontré eso en el curso. Conecta la IA para preguntas libres.'}
+async function send(){const s=ta.value.trim(),k=key.value.trim();if(busy||(!s&&!img))return;
+ if(!k){if(img){add('Para analizar fotos conecta la IA con tu clave.');q('akbox').open=true;return}add(s,1);add(search(s));ta.value='';return}
+ const content=[];if(img)content.push({inline_data:{mime_type:'image/jpeg',data:img.split(',')[1]}});
+ content.push({text:s||'Analiza la foto y resuelve el ejercicio paso a paso.'});
+ add((img?'[foto] ':'')+s,1);const out=add('Analizando…'),g=gen,msgs=[...hist,{role:'user',parts:content}];busy=true;q('asend').disabled=true;
+ try{const sys='Eres el asistente de BoolSpace, del curso Organización Computacional 0964 (USAC). Responde en español y en texto plano, sin Markdown. Resuelve paso a paso, verifica los cálculos y muestra otras formas de resolver si se piden. Basa las respuestas en el material del curso y cita el día; si algo no está ahí, dilo y usa conocimiento general. Si la foto no se lee bien, pide otra en lugar de adivinar. El material puede tener errores: señálalos.\n\nHerramientas del simulador: '+[...document.querySelectorAll('#nav button')].map(b=>b.textContent).join(', ')+'.\n\nMATERIAL:\n'+course().map(d=>d.s.join('\n\n')).join('\n\n');
+  const body=JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:msgs,generationConfig:{maxOutputTokens:8192}});let r,j;
+  for(const [m,wait] of [['gemini-3.8-flash',0],['gemini-3.8-flash',3000],['gemini-3.5-flash-lite',1000],['gemini-3.5-flash-lite',5000]]){
+   if(wait){out.textContent='Gemini está ocupado, reintentando…';await new Promise(z=>setTimeout(z,wait))}
+   if(g!=gen)return;
+   r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':k},body});
+   j=await r.json().catch(()=>({}));if(![429,500,503].includes(r.status))break}
+  if(!r.ok)throw Error(r.status==429?'Llegaste al límite gratuito. Espera un momento o intenta mañana.':r.status==503?'Gemini sigue saturado tras varios intentos. Prueba en unos minutos.':(j.error&&j.error.message)||'Error '+r.status);
+  const c=(j.candidates||[])[0]||{},a=((c.content||{}).parts||[]).filter(x=>x.text&&!x.thought).map(x=>x.text).join('');if(!a)throw Error('La respuesta llegó vacía. Intenta de nuevo.');
+  if(g!=gen)return;out.textContent=a+(c.finishReason=='MAX_TOKENS'?'\n\n(Respuesta cortada: pide que continúe.)':'');
+  hist=[...msgs,c.content];ta.value='';clear()}
+ catch(e){if(g==gen)out.textContent='No se pudo consultar: '+(e instanceof TypeError?'el navegador no logró conectar con Google ('+e.message+'). Abre la página en Chrome o Edge (no en una vista previa), desactiva bloqueadores de anuncios y revisa tu internet.':e.message)}
+ if(g==gen){busy=false;q('asend').disabled=false}}
+q('asend').onclick=send;ta.onkeydown=e=>{if(e.key=='Enter'&&(e.ctrlKey||e.metaKey))send()};
+document.getElementById('vw').insertAdjacentHTML('beforeend','<button type="button" data-v="as" title="Asistente" aria-label="Asistente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4zM9 10.500h.1M12 10.500h.1M15 10.500h.1"/></svg><span>Asistente</span></button>');
+document.querySelector('#vw [data-v="as"]').onclick=()=>{from=null;go('t10')};
+SB.t10=['lace','Asistente'];
+{const g=go;go=t=>{g(t);if(t=='t10'){document.getElementById('nav').hidden=true;document.getElementById('dnav').hidden=true;document.querySelectorAll('#vw button').forEach(b=>b.classList.toggle('on',b.dataset.v=='as'))}}}
+}
+</script>
 </body>
 </html>
